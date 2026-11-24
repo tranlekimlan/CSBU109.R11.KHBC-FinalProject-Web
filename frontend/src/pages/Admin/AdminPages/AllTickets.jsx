@@ -67,7 +67,14 @@ export default function AllTickets() {
     filtered = filtered.filter(t => t.category === filterCategory);
   }
 
-  
+  if (searchTerm) {
+    filtered = filtered.filter(t =>
+      t.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      t.room.includes(searchTerm) ||
+      (t.studentName && t.studentName.toLowerCase().includes(searchTerm.toLowerCase())) ||
+      t._id.includes(searchTerm)
+    );
+  }
 
   // Get unique categories
   const categories = [...new Set(tickets.map(t => t.category))];
