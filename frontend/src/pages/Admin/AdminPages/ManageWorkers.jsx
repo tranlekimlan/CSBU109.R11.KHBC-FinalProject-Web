@@ -22,6 +22,10 @@ export default function ManageWorkers() {
   const [assignModal, setAssignModal] = useState({ isOpen: false, worker: null });
   const [selectedTicketId, setSelectedTicketId] = useState("");
 
+  // State phục vụ tính năng Xem đánh giá của thợ
+  const [allTickets, setAllTickets] = useState([]);
+  const [ratingModal, setRatingModal] = useState({ isOpen: false, worker: null, reviews: [], isLoading: false });
+
   useEffect(() => {
     const user = localStorage.getItem("currentUser");
     if (!user) {
@@ -44,6 +48,7 @@ export default function ManageWorkers() {
       if (response.ok) {
         // 3. Sửa response.json thành response.json()
         const data = await response.json(); 
+        setAllTickets(data);
         setTickets(data.filter((t) => t.status === "pending"));
       }
     } catch (error) {
@@ -135,6 +140,40 @@ export default function ManageWorkers() {
       [name]: value,
     }));
   };
+
+  // Điểm trung bình của thợ, tính từ các vé đã được sinh viên đánh giá
+  const getWorkerRatingSummary = (workerId) => {
+    const rated = allTickets.filter((t) => t.workerId === workerId && t.rating?.score);
+    if (rated.length === 0) return null;
+    const avg = rated.reduce((sum, t) => sum + t.rating.score, 0) / rated.length;
+    return { avg: avg.toFixed(1), count: rated.length };
+  };
+
+  const openRatingModal = async (worker) => {
+    setRatingModal({ isOpen: true, worker, reviews: [], isLoading: true });
+    try {
+      const response = await fetch(`${import.meta.env.VITE_API_URL}/tickets/worker/${worker._id}`);
+      const data = response.ok ? await response.json() : [];
+      const reviews = data
+        .filter((t) => t.rating?.score)
+        .sort((a, b) => new Date(b.rating.ratedAt) - new Date(a.rating.ratedAt));
+      setRatingModal({ isOpen: true, worker, reviews, isLoading: false });
+    } catch (error) {
+      console.error("Lỗi tải đánh giá của thợ:", error);
+      setRatingModal({ isOpen: true, worker, reviews: [], isLoading: false });
+    }
+  };
+
+  const closeRatingModal = () => setRatingModal({ isOpen: false, worker: null, reviews: [], isLoading: false });
+
+  const renderStars = (score) =>
+    [1, 2, 3, 4, 5].map((star) => (
+      <i
+        key={star}
+        className="fa-solid fa-star"
+        style={{ color: star <= score ? "#f59e0b" : "#e2e8f0", marginRight: "2px" }}
+      ></i>
+    ));
 
   const handleAssignTask = async () => {
     if (!selectedTicketId) {
@@ -252,6 +291,7 @@ export default function ManageWorkers() {
                     <th>Họ và tên</th>
                     <th>Số điện thoại</th>
                     <th>Chuyên môn</th>
+                    <th>Đánh giá</th>
                     <th>Hành động</th>
                   </tr>
                 </thead>
@@ -262,6 +302,26 @@ export default function ManageWorkers() {
                       <td>{worker.phone || "N/A"}</td>
                       <td>{worker.specialty || "N/A"}</td>
                       <td>
+                        {(() => {
+                          const summary = getWorkerRatingSummary(worker._id);
+                          return summary ? (
+                            <span>
+                              <i className="fa-solid fa-star" style={{ color: "#f59e0b", marginRight: "4px" }}></i>
+                              <strong>{summary.avg}</strong>/5 ({summary.count} lượt)
+                            </span>
+                          ) : (
+                            <span style={{ color: "#94a3b8" }}>Chưa có</span>
+                          );
+                        })()}
+                      </td>
+                      <td>
+                        <button
+                          className="btn-secondary"
+                          onClick={() => openRatingModal(worker)}
+                          style={{ marginRight: "8px" }}
+                        >
+                          <i className="fa-solid fa-star"></i> Xem Đánh Giá
+                        </button>
                         <button
                           className="btn-primary"
                           /* 4. Sửa onclick thành onClick và thêm lại thẻ <i> */
@@ -368,6 +428,68 @@ export default function ManageWorkers() {
                     style={{ marginLeft: "12px" }}
                   >
                     Hủy
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Modal Xem Đánh Giá của Thợ */}
+        {ratingModal.isOpen && (
+          <div className="sd-modal-overlay" onClick={closeRatingModal}>
+            <div
+              className="sd-modal-box"
+              onClick={(e) => e.stopPropagation()}
+              style={{ maxWidth: "640px" }}
+            >
+              <div className="sd-modal-header admin-header">
+                <h2>Đánh Giá Từ Sinh Viên</h2>
+                <p>
+                  Kỹ thuật viên: <strong>{ratingModal.worker.fullName}</strong>
+                  {ratingModal.reviews.length > 0 && (
+                    <>
+                      {" "}— Trung bình{" "}
+                      <strong>
+                        {(ratingModal.reviews.reduce((s, t) => s + t.rating.score, 0) / ratingModal.reviews.length).toFixed(1)}
+                      </strong>
+                      /5 ({ratingModal.reviews.length} lượt)
+                    </>
+                  )}
+                </p>
+              </div>
+
+              <div className="sd-modal-body" style={{ maxHeight: "60vh", overflowY: "auto" }}>
+                {ratingModal.isLoading ? (
+                  <div className="empty-state">Đang tải đánh giá...</div>
+                ) : ratingModal.reviews.length > 0 ? (
+                  ratingModal.reviews.map((t) => (
+                    <div
+                      key={t._id}
+                      style={{ border: "1px solid #e2e8f0", borderRadius: "10px", padding: "14px", marginBottom: "12px" }}
+                    >
+                      <div style={{ display: "flex", justifyContent: "space-between", gap: "12px", flexWrap: "wrap" }}>
+                        <strong>{t.title} — Phòng {t.room}</strong>
+                        <span>
+                          {renderStars(t.rating.score)} ({t.rating.score}/5)
+                        </span>
+                      </div>
+                      <p style={{ margin: "8px 0", fontStyle: "italic", color: t.rating.comment ? "#1e293b" : "#94a3b8" }}>
+                        {t.rating.comment ? `"${t.rating.comment}"` : "(Sinh viên không để lại nhận xét)"}
+                      </p>
+                      <div style={{ fontSize: "12px", color: "#64748b" }}>
+                        Sinh viên: {t.studentId?.fullName || "Sinh viên KTX"}
+                        {t.rating.ratedAt && ` · ${new Date(t.rating.ratedAt).toLocaleDateString("vi-VN")}`}
+                      </div>
+                    </div>
+                  ))
+                ) : (
+                  <div className="empty-state">Thợ này chưa nhận được đánh giá nào.</div>
+                )}
+
+                <div className="sd-actions" style={{ marginTop: "20px" }}>
+                  <button className="sd-btn-close" onClick={closeRatingModal}>
+                    Đóng
                   </button>
                 </div>
               </div>
