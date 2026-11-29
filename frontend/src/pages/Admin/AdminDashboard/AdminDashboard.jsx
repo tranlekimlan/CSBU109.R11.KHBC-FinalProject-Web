@@ -38,7 +38,8 @@ export default function AdminDashboard() {
       const response = await fetch(`${import.meta.env.VITE_API_URL}/tickets`);
       if (response.ok) {
         const data = await response.json();
-        setTickets(data);
+        // Vé đã nghiệm thu (archived) được gỡ khỏi bảng điều khiển
+        setTickets(data.filter(t => t.status !== 'archived'));
       }
     } catch (error) {
       console.error('Lỗi khi tải danh sách vé:', error);
