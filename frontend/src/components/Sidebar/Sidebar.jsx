@@ -32,6 +32,7 @@ export default function Sidebar({ role = 'student' }) {
         { path: '/admin/all-tickets', label: 'Quản lý sự cố',       icon: 'fa-list-check' },
         { path: '/admin/complaints',  label: 'Quản lý đánh giá',    icon: 'fa-message' },
         { path: '/manage-workers',    label: 'Quản lý nhân sự',     icon: 'fa-users-gear' },
+        { path: '/admin/announcements', label: 'Thông báo chung',   icon: 'fa-bullhorn' },
         { path: '/admin/reports',     label: 'Thống kê & Báo cáo',  icon: 'fa-file-contract' }
       ]
     },

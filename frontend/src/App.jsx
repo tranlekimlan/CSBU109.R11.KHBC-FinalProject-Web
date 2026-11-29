@@ -13,6 +13,7 @@ import AllTickets from './pages/Admin/AdminPages/AllTickets.jsx';
 import ManageWorkers from './pages/Admin/AdminPages/ManageWorkers.jsx';
 import AdminReports from './pages/Admin/AdminPages/AdminReports.jsx';
 import ComplaintManagement from './pages/Admin/AdminPages/ComplaintManagement.jsx';
+import AdminAnnouncements from './pages/Admin/AdminPages/AdminAnnouncements.jsx';
 import StudentComplaints from './pages/Student/StudentPages/StudentComplaints.jsx';
 import StudentProfile from './pages/Student/StudentPages/StudentProfile.jsx';
 import WorkerTicket from './pages/Worker/WorkerPages/AllTickets.jsx';
@@ -39,6 +40,7 @@ function App() {
         <Route path="/manage-workers" element={<ManageWorkers />} />
         <Route path="/admin/reports" element={<AdminReports />} />
         <Route path="/admin/complaints" element={<ComplaintManagement />} />
+        <Route path="/admin/announcements" element={<AdminAnnouncements />} />
         <Route path="/worker-dashboard" element={<WorkerDashboard />} />
         <Route path="/worker/tasks" element={<WorkerTicket />} />
         <Route path="/worker/profile" element={<WorkerProfile/>} />

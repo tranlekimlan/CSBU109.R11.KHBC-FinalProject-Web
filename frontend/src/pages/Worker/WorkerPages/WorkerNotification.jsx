@@ -10,6 +10,7 @@ const TYPE_CONFIG = {
   new_task:        { icon: 'fa-clipboard-list', color: 'blue',   filterKey: 'new_task'  },
   rating_received: { icon: 'fa-star',           color: 'yellow', filterKey: 'rating'    },
   task_closed:     { icon: 'fa-circle-check',   color: 'green',  filterKey: 'completed' },
+  announcement:    { icon: 'fa-bullhorn',       color: 'orange', filterKey: 'announcement' },
 };
 
 const formatTime = (dateStr) => {
@@ -124,6 +125,7 @@ export default function WorkerNotifications() {
                   { key: 'new_task',  label: 'Việc mới giao' },
                   { key: 'rating',    label: 'Đánh giá nhận được' },
                   { key: 'completed', label: 'Đã hoàn thành' },
+                  { key: 'announcement', label: 'Thông báo chung' },
                 ].map(f => (
                   <button
                     key={f.key}
@@ -147,6 +149,7 @@ export default function WorkerNotifications() {
                   <option value="new_task">Việc mới giao</option>
                   <option value="rating">Đánh giá nhận được</option>
                   <option value="completed">Đã hoàn thành</option>
+                  <option value="announcement">Thông báo chung</option>
                 </select>
               </div>
             </div>

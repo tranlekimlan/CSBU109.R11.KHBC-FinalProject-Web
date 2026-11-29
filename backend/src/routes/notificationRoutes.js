@@ -4,6 +4,36 @@ const notifController = require('../controllers/notification');
 
 /**
  * @swagger
+ * /api/notifications/announcements:
+ *   post:
+ *     summary: Admin gửi thông báo chung
+ *     tags: [Notifications]
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required: [title, message, audience]
+ *             properties:
+ *               title: { type: string, example: "Cúp nước ngày 01/12" }
+ *               message: { type: string, example: "KTX sẽ cúp nước từ 8h đến 12h." }
+ *               audience: { type: string, enum: [all, student, worker] }
+ *     responses:
+ *       201:
+ *         description: Đã gửi, trả về số người nhận
+ *   get:
+ *     summary: Lịch sử thông báo chung admin đã gửi
+ *     tags: [Notifications]
+ *     responses:
+ *       200:
+ *         description: Danh sách các lần gửi
+ */
+router.post('/announcements', notifController.broadcastAnnouncement);
+router.get('/announcements', notifController.getAnnouncements);
+
+/**
+ * @swagger
  * /api/notifications/{userId}:
  *   get:
  *     summary: Lấy 50 thông báo gần nhất của một User

@@ -11,6 +11,7 @@ const TYPE_CONFIG = {
   worker_assigned:{ icon: 'fa-user-gear',        color: 'blue',   filterKey: 'status'  },
   status_update:  { icon: 'fa-wrench',           color: 'orange', filterKey: 'status'  },
   rating_sent:    { icon: 'fa-star',             color: 'yellow', filterKey: 'rating'  },
+  announcement:   { icon: 'fa-bullhorn',         color: 'orange', filterKey: 'announcement' },
 };
 
 const formatTime = (dateStr) => {
@@ -124,6 +125,7 @@ export default function Notifications() {
                   { key: 'unread', label: 'Chưa đọc' },
                   { key: 'report', label: 'Báo cáo' },
                   { key: 'status', label: 'Cập nhật trạng thái' },
+                  { key: 'announcement', label: 'Thông báo chung' },
                   { key: 'rating', label: 'Đánh giá' },
                 ].map(f => (
                   <button
@@ -147,6 +149,7 @@ export default function Notifications() {
                   <option value="unread">Chưa đọc</option>
                   <option value="report">Báo cáo</option>
                   <option value="status">Cập nhật trạng thái</option>
+                  <option value="announcement">Thông báo chung</option>
                   <option value="rating">Đánh giá</option>
                 </select>
               </div>

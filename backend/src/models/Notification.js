@@ -12,7 +12,8 @@ const notificationSchema = new mongoose.Schema({
       'rating_sent',      // Student: sau khi gửi đánh giá thành công
       'new_task',         // Worker: khi admin giao việc mới
       'rating_received',  // Worker: khi sinh viên đánh giá công việc đã làm xong
-      'task_closed'       // Worker: khi vé được đóng/hoàn thành
+      'task_closed',      // Worker: khi vé được đóng/hoàn thành
+      'announcement'      // Student/Worker: thông báo chung do admin gửi
     ],
     required: true
   },
