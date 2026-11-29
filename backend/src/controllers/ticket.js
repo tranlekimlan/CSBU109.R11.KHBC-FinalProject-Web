@@ -49,7 +49,10 @@ exports.getTicketsByStudent = async (req, res) => {
 // ===================================
 exports.getAllTickets = async (req, res) => {
   try {
-    const tickets = await Ticket.find().sort({ createdAt: -1 });
+    const tickets = await Ticket.find()
+      .populate('studentId', 'fullName email phone room')
+      .populate('workerId', 'fullName phone specialty')
+      .sort({ createdAt: -1 });
     res.status(200).json(tickets);
   } catch (error) {
     res.status(500).json({ message: 'Lỗi server', error: error.message });

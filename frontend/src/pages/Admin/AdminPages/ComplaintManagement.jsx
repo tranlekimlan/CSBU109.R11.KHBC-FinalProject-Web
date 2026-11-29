@@ -4,15 +4,13 @@ import Sidebar from '../../../components/Sidebar/Sidebar';
 import Header from '../../../components/Header/Header';
 import './AdminPages.css';
 
+// Đánh giá của sinh viên được lưu trong ticket.rating (POST /tickets/:id/rate)
 export default function ComplaintManagement() {
   const navigate = useNavigate();
-  const [complaints, setComplaints] = useState([]);
+  const [reviews, setReviews] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
-  const [selectedComplaint, setSelectedComplaint] = useState(null);
-  const [filterStatus, setFilterStatus] = useState('all');
-  const [newStatus, setNewStatus] = useState('');
-  const [showReplyForm, setShowReplyForm] = useState(false);
-  const [replyText, setReplyText] = useState('');
+  const [selectedReview, setSelectedReview] = useState(null);
+  const [starFilter, setStarFilter] = useState('all'); // 'all' | '5' | '4' | '3' | 'low'
 
   useEffect(() => {
     const user = localStorage.getItem('currentUser');
@@ -25,162 +23,113 @@ export default function ComplaintManagement() {
       navigate('/admin-dashboard');
       return;
     }
-    fetchComplaints();
+    fetchReviews();
   }, [navigate]);
 
-  const fetchComplaints = async () => {
+  const fetchReviews = async () => {
     try {
-      const response = await fetch(`${import.meta.env.VITE_API_URL}/complaints`);
+      const response = await fetch(`${import.meta.env.VITE_API_URL}/tickets`);
       if (response.ok) {
         const data = await response.json();
-        setComplaints(data || []);
+        const rated = (data || [])
+          .filter((t) => t.rating?.score)
+          .sort((a, b) => new Date(b.rating.ratedAt) - new Date(a.rating.ratedAt));
+        setReviews(rated);
       }
     } catch (error) {
-      console.error('Lỗi tải khiếu nại:', error);
-      setComplaints([]);
+      console.error('Lỗi tải đánh giá:', error);
+      setReviews([]);
     } finally {
       setIsLoading(false);
     }
   };
 
-  const statusBadge = {
-    pending: { label: 'Chưa xử lý', class: 'badge-pending' },
-    processing: { label: 'Đang xử lý', class: 'badge-progress' },
-    resolved: { label: 'Đã giải quyết', class: 'badge-resolved' }
-  };
+  const formatDate = (dateString) =>
+    dateString ? new Date(dateString).toLocaleDateString('vi-VN') : '---';
+  const formatId = (id) => 'QF-' + id.substring(id.length - 4).toUpperCase();
 
-  const formatDate = (dateString) => {
-    const date = new Date(dateString);
-    return date.toLocaleDateString('vi-VN');
-  };
+  const renderStars = (score) =>
+    [1, 2, 3, 4, 5].map((star) => (
+      <i
+        key={star}
+        className="fa-solid fa-star"
+        style={{ color: star <= score ? '#f59e0b' : '#e2e8f0', marginRight: '2px' }}
+      ></i>
+    ));
 
-  const filteredComplaints = filterStatus === 'all'
-    ? complaints
-    : complaints.filter(c => c.status === filterStatus);
+  const countBy = (fn) => reviews.filter(fn).length;
+  const starFilters = [
+    { key: 'all', label: 'Tất cả', fn: () => true },
+    { key: '5', label: '5 sao', fn: (t) => t.rating.score === 5 },
+    { key: '4', label: '4 sao', fn: (t) => t.rating.score === 4 },
+    { key: '3', label: '3 sao', fn: (t) => t.rating.score === 3 },
+    { key: 'low', label: '1 - 2 sao', fn: (t) => t.rating.score <= 2 },
+  ];
+  const activeFilter = starFilters.find((f) => f.key === starFilter);
+  const filteredReviews = reviews.filter(activeFilter.fn);
 
-  const handleUpdateStatus = async () => {
-    if (!selectedComplaint || !newStatus) return;
-
-    try {
-      const response = await fetch(`${import.meta.env.VITE_API_URL}/complaints/${selectedComplaint._id}`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ status: newStatus })
-      });
-
-      if (response.ok) {
-        setComplaints(complaints.map(c =>
-          c._id === selectedComplaint._id
-            ? { ...c, status: newStatus }
-            : c
-        ));
-        setSelectedComplaint(null);
-        setNewStatus('');
-      }
-    } catch (error) {
-      console.error('Lỗi cập nhật:', error);
-    }
-  };
-
-  const handleReply = async () => {
-    if (!selectedComplaint || !replyText.trim()) return;
-
-    try {
-      const response = await fetch(`${import.meta.env.VITE_API_URL}/complaints/${selectedComplaint._id}/reply`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ reply: replyText })
-      });
-
-      if (response.ok) {
-        setComplaints(complaints.map(c =>
-          c._id === selectedComplaint._id
-            ? { ...c, reply: replyText, repliedAt: new Date() }
-            : c
-        ));
-        setReplyText('');
-        setShowReplyForm(false);
-      }
-    } catch (error) {
-      console.error('Lỗi gửi phản hồi:', error);
-    }
-  };
+  const avgScore = reviews.length
+    ? (reviews.reduce((sum, t) => sum + t.rating.score, 0) / reviews.length).toFixed(1)
+    : null;
 
   return (
     <div className="app-container">
       <Sidebar role="admin" />
       <main className="main-content">
-        <Header title="Quản lý Khiếu Nại" />
+        <Header title="Quản lý Đánh Giá" />
         <div className="dashboard-body">
           {/* Filter */}
           <div className="filter-section">
             <div className="filter-buttons">
-              <button
-                className={`filter-btn ${filterStatus === 'all' ? 'active' : ''}`}
-                onClick={() => setFilterStatus('all')}
-              >
-                Tất cả ({complaints.length})
-              </button>
-              <button
-                className={`filter-btn ${filterStatus === 'pending' ? 'active' : ''}`}
-                onClick={() => setFilterStatus('pending')}
-              >
-                Chưa xử lý ({complaints.filter(c => c.status === 'pending').length})
-              </button>
-              <button
-                className={`filter-btn ${filterStatus === 'processing' ? 'active' : ''}`}
-                onClick={() => setFilterStatus('processing')}
-              >
-                Đang xử lý ({complaints.filter(c => c.status === 'processing').length})
-              </button>
-              <button
-                className={`filter-btn ${filterStatus === 'resolved' ? 'active' : ''}`}
-                onClick={() => setFilterStatus('resolved')}
-              >
-                Đã giải quyết ({complaints.filter(c => c.status === 'resolved').length})
-              </button>
+              {starFilters.map((f) => (
+                <button
+                  key={f.key}
+                  className={`filter-btn ${starFilter === f.key ? 'active' : ''}`}
+                  onClick={() => setStarFilter(f.key)}
+                >
+                  {f.label} ({countBy(f.fn)})
+                </button>
+              ))}
             </div>
           </div>
 
           {/* Table */}
           <div className="table-section">
             <div className="table-header">
-              <h3>Danh sách khiếu nại ({filteredComplaints.length})</h3>
+              <h3>
+                Danh sách đánh giá ({filteredReviews.length})
+                {avgScore && (
+                  <span style={{ fontSize: '14px', fontWeight: 500, color: '#64748b', marginLeft: '12px' }}>
+                    Trung bình toàn hệ thống: <strong style={{ color: '#f59e0b' }}>{avgScore}</strong>/5
+                  </span>
+                )}
+              </h3>
             </div>
 
-            {filteredComplaints.length > 0 ? (
+            {filteredReviews.length > 0 ? (
               <table className="data-table">
                 <thead>
                   <tr>
                     <th>Mã</th>
                     <th>Sinh viên</th>
-                    <th>Tiêu đề</th>
-                    <th>Ngày gửi</th>
-                    <th>Trạng thái</th>
+                    <th>Thợ</th>
+                    <th>Sự cố</th>
+                    <th>Số sao</th>
+                    <th>Ngày đánh giá</th>
                     <th>Hành động</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {filteredComplaints.map((complaint) => (
-                    <tr key={complaint._id}>
-                      <td className="ticket-id">KN-{complaint._id.substring(complaint._id.length - 4).toUpperCase()}</td>
-                      <td>{complaint.studentName || 'N/A'}</td>
-                      <td className="ticket-title">{complaint.title}</td>
-                      <td>{formatDate(complaint.createdAt)}</td>
+                  {filteredReviews.map((t) => (
+                    <tr key={t._id}>
+                      <td className="ticket-id">{formatId(t._id)}</td>
+                      <td>{t.studentId?.fullName || 'N/A'}</td>
+                      <td>{t.workerId?.fullName || 'N/A'}</td>
+                      <td className="ticket-title">{t.title} — Phòng {t.room}</td>
+                      <td style={{ whiteSpace: 'nowrap' }}>{renderStars(t.rating.score)}</td>
+                      <td>{formatDate(t.rating.ratedAt)}</td>
                       <td>
-                        <span className={`badge ${statusBadge[complaint.status]?.class || 'badge-pending'}`}>
-                          {statusBadge[complaint.status]?.label || 'Không rõ'}
-                        </span>
-                      </td>
-                      <td>
-                        <button
-                          className="btn-view-detail"
-                          onClick={() => {
-                            setSelectedComplaint(complaint);
-                            setNewStatus('');
-                            setShowReplyForm(false);
-                          }}
-                        >
+                        <button className="btn-view-detail" onClick={() => setSelectedReview(t)}>
                           Xem
                         </button>
                       </td>
@@ -190,7 +139,7 @@ export default function ComplaintManagement() {
               </table>
             ) : (
               <div className="empty-state">
-                {isLoading ? 'Đang tải dữ liệu...' : 'Không có khiếu nại nào.'}
+                {isLoading ? 'Đang tải dữ liệu...' : 'Chưa có đánh giá nào.'}
               </div>
             )}
           </div>
@@ -198,109 +147,64 @@ export default function ComplaintManagement() {
       </main>
 
       {/* Detail Modal */}
-      {selectedComplaint && (
-        <div className="modal-overlay" onClick={() => setSelectedComplaint(null)}>
+      {selectedReview && (
+        <div className="modal-overlay" onClick={() => setSelectedReview(null)}>
           <div className="modal-box" onClick={(e) => e.stopPropagation()}>
             <div className="modal-header">
-              <h2>Chi Tiết Khiếu Nại</h2>
-              <p>Mã: KN-{selectedComplaint._id.substring(selectedComplaint._id.length - 4).toUpperCase()}</p>
+              <h2>Chi Tiết Đánh Giá</h2>
+              <p>Mã: {formatId(selectedReview._id)}</p>
             </div>
             <div className="modal-body">
               <div className="form-row">
                 <div className="form-group">
                   <label>Sinh viên</label>
-                  <input type="text" value={selectedComplaint.studentName || 'N/A'} readOnly />
+                  <input type="text" value={selectedReview.studentId?.fullName || 'N/A'} readOnly />
                 </div>
                 <div className="form-group">
-                  <label>Email</label>
-                  <input type="email" value={selectedComplaint.email || ''} readOnly />
+                  <label>Thợ phụ trách</label>
+                  <input
+                    type="text"
+                    value={
+                      selectedReview.workerId?.fullName
+                        ? `${selectedReview.workerId.fullName} (${selectedReview.workerId.specialty || 'N/A'})`
+                        : 'N/A'
+                    }
+                    readOnly
+                  />
                 </div>
               </div>
 
               <div className="form-row">
-                <div className="form-group full-width">
-                  <label>Tiêu đề</label>
-                  <input type="text" value={selectedComplaint.title} readOnly />
+                <div className="form-group">
+                  <label>Sự cố</label>
+                  <input type="text" value={`${selectedReview.title} — Phòng ${selectedReview.room}`} readOnly />
+                </div>
+                <div className="form-group">
+                  <label>Ngày đánh giá</label>
+                  <input type="text" value={formatDate(selectedReview.rating.ratedAt)} readOnly />
                 </div>
               </div>
 
               <div className="form-group full-width">
-                <label>Nội dung khiếu nại</label>
-                <textarea value={selectedComplaint.content} readOnly></textarea>
-              </div>
-
-              <div className="form-row">
-                <div className="form-group">
-                  <label>Ngày gửi</label>
-                  <input type="text" value={formatDate(selectedComplaint.createdAt)} readOnly />
-                </div>
-                <div className="form-group">
-                  <label>Trạng thái</label>
-                  <input type="text" value={statusBadge[selectedComplaint.status]?.label || 'Không rõ'} readOnly />
+                <label>Số sao</label>
+                <div style={{ fontSize: '20px' }}>
+                  {renderStars(selectedReview.rating.score)}
+                  <span style={{ fontSize: '14px', color: '#64748b', marginLeft: '8px' }}>
+                    ({selectedReview.rating.score}/5)
+                  </span>
                 </div>
               </div>
-
-              {selectedComplaint.reply && (
-                <div className="form-group full-width">
-                  <label>Phản hồi của Admin</label>
-                  <textarea value={selectedComplaint.reply} readOnly></textarea>
-                </div>
-              )}
 
               <div className="form-group full-width">
-                <label>Cập nhật trạng thái</label>
-                <div className="status-update">
-                  <select
-                    value={newStatus || selectedComplaint.status}
-                    onChange={(e) => setNewStatus(e.target.value)}
-                    className="status-select"
-                  >
-                    <option value="pending">Chưa xử lý</option>
-                    <option value="processing">Đang xử lý</option>
-                    <option value="resolved">Đã giải quyết</option>
-                  </select>
-                  {newStatus && newStatus !== selectedComplaint.status && (
-                    <button className="btn-update" onClick={handleUpdateStatus}>
-                      Cập nhật
-                    </button>
-                  )}
-                </div>
+                <label>Lời nhận xét</label>
+                <textarea
+                  value={selectedReview.rating.comment || '(Sinh viên không để lại nhận xét)'}
+                  readOnly
+                ></textarea>
               </div>
-
-              {!showReplyForm ? (
-                <button
-                  className="btn-primary"
-                  onClick={() => setShowReplyForm(true)}
-                  style={{ marginTop: '16px', width: '100%' }}
-                >
-                  <i className="fa-solid fa-reply"></i> Gửi Phản Hồi
-                </button>
-              ) : (
-                <div className="form-group full-width" style={{ marginTop: '16px' }}>
-                  <label>Phản hồi</label>
-                  <textarea
-                    value={replyText}
-                    onChange={(e) => setReplyText(e.target.value)}
-                    placeholder="Nhập phản hồi cho sinh viên..."
-                    style={{ minHeight: '100px' }}
-                  ></textarea>
-                  <div style={{ display: 'flex', gap: '12px', marginTop: '12px' }}>
-                    <button className="btn-primary" onClick={handleReply} style={{ flex: 1 }}>
-                      Gửi
-                    </button>
-                    <button
-                      className="btn-secondary"
-                      onClick={() => { setShowReplyForm(false); setReplyText(''); }}
-                      style={{ flex: 1 }}
-                    >
-                      Hủy
-                    </button>
-                  </div>
-                </div>
-              )}
 
               <div className="modal-actions">
-                <button className="btn-close" onClick={() => setSelectedComplaint(null)}>
+                <button className="btn-close" onClick={() => setSelectedReview(null)}>
                   Đóng
                 </button>
               </div>

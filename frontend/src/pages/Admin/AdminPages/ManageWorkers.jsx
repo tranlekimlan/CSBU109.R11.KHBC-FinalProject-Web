@@ -143,7 +143,7 @@ export default function ManageWorkers() {
 
   // Điểm trung bình của thợ, tính từ các vé đã được sinh viên đánh giá
   const getWorkerRatingSummary = (workerId) => {
-    const rated = allTickets.filter((t) => t.workerId === workerId && t.rating?.score);
+    const rated = allTickets.filter((t) => (t.workerId?._id || t.workerId) === workerId && t.rating?.score);
     if (rated.length === 0) return null;
     const avg = rated.reduce((sum, t) => sum + t.rating.score, 0) / rated.length;
     return { avg: avg.toFixed(1), count: rated.length };
