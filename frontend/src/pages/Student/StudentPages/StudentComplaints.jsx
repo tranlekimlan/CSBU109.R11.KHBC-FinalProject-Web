@@ -45,7 +45,7 @@ export default function StudentComplaints() {
     setIsLoading(true);
     try {
       // 1. Lấy danh sách sự cố của sinh viên để lọc ra lịch sử đánh giá
-      const ticketRes = await fetch(`${import.meta.env.VITE_API_URL}/tickets/student/${studentId}`);
+      const ticketRes = await fetch(`${import.meta.env.VITE_API_URL}/tickets/student/${studentId}?includeArchived=true`);
       if (ticketRes.ok) {
         const ticketData = await ticketRes.json();
         setTickets(ticketData || []);

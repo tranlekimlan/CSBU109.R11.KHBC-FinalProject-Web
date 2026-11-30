@@ -28,7 +28,7 @@ export default function ComplaintManagement() {
 
   const fetchReviews = async () => {
     try {
-      const response = await fetch(`${import.meta.env.VITE_API_URL}/tickets`);
+      const response = await fetch(`${import.meta.env.VITE_API_URL}/tickets?includeArchived=true`);
       if (response.ok) {
         const data = await response.json();
         const rated = (data || [])

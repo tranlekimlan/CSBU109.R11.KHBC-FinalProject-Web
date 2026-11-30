@@ -44,7 +44,7 @@ export default function ManageWorkers() {
   const fetchTickets = async () => {
     try {
       // 2. Sửa https thành http
-      const response = await fetch(`${import.meta.env.VITE_API_URL}/tickets`); 
+      const response = await fetch(`${import.meta.env.VITE_API_URL}/tickets?includeArchived=true`); 
       if (response.ok) {
         // 3. Sửa response.json thành response.json()
         const data = await response.json(); 
@@ -152,7 +152,7 @@ export default function ManageWorkers() {
   const openRatingModal = async (worker) => {
     setRatingModal({ isOpen: true, worker, reviews: [], isLoading: true });
     try {
-      const response = await fetch(`${import.meta.env.VITE_API_URL}/tickets/worker/${worker._id}`);
+      const response = await fetch(`${import.meta.env.VITE_API_URL}/tickets/worker/${worker._id}?includeArchived=true`);
       const data = response.ok ? await response.json() : [];
       const reviews = data
         .filter((t) => t.rating?.score)

@@ -34,10 +34,14 @@ exports.createTicket = async (req, res) => {
   }
 };
 
+// Vé đã nghiệm thu (archived) bị ẩn khỏi mọi danh sách, trừ khi gọi kèm ?includeArchived=true
+// (các trang đánh giá cần, để không mất lịch sử đánh giá)
+const archivedFilter = (req) => (req.query.includeArchived === 'true' ? {} : { status: { $ne: 'archived' } });
+
 exports.getTicketsByStudent = async (req, res) => {
   try {
     const { studentId } = req.params; 
-    const tickets = await Ticket.find({ studentId }).populate('workerId', 'fullName phone specialty').sort({ createdAt: -1 }); 
+    const tickets = await Ticket.find({ studentId, ...archivedFilter(req) }).populate('workerId', 'fullName phone specialty').sort({ createdAt: -1 }); 
     res.status(200).json(tickets);
   } catch (error) {
     res.status(500).json({ message: 'Lỗi server', error: error.message });
@@ -49,7 +53,7 @@ exports.getTicketsByStudent = async (req, res) => {
 // ===================================
 exports.getAllTickets = async (req, res) => {
   try {
-    const tickets = await Ticket.find()
+    const tickets = await Ticket.find(archivedFilter(req))
       .populate('studentId', 'fullName email phone room')
       .populate('workerId', 'fullName phone specialty')
       .sort({ createdAt: -1 });
@@ -144,7 +148,7 @@ exports.updateTicketStatus = async (req, res) => {
 exports.getTicketsByWorker = async (req, res) => {
   try {
     const { workerId } = req.params;
-    const tickets = await Ticket.find({ workerId })
+    const tickets = await Ticket.find({ workerId, ...archivedFilter(req) })
       .populate('studentId', 'fullName email phone room')
       .sort({ createdAt: -1 });
     res.status(200).json(tickets);
